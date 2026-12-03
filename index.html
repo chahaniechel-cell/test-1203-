@@ -127,7 +127,8 @@
     }
     .ca-header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .ca-header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .ca-header-title { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ca-header-title { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+    .ca-room-track-pill { font-size: 10.5px; font-weight: 800; color: #dbeafe; background: rgba(59, 130, 246, 0.24); border: 1px solid rgba(147, 197, 253, 0.38); border-radius: 999px; padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
     .ca-icon-btn { background: rgba(255, 255, 255, 0.12); color: #ffffff; border: none; border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
     .ca-coin-pill { background: rgba(251, 191, 36, 0.18); color: var(--ca-gold); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; }
     .ca-main { width: 100%; max-width: 680px; margin: 0 auto; padding: 18px 16px calc(116px + var(--ca-safe-bottom)); flex: 1; }
@@ -230,12 +231,12 @@
       font-weight: 800;
     }
     .ca-yut-trays {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px;
     }
     .ca-yut-tray {
-      border-radius: 9px; padding: 4px 8px; font-size: 10.5px; font-weight: 800;
+      border-radius: 9px; padding: 5px 4px; font-size: 10px; font-weight: 800;
       border: 1px solid rgba(255, 255, 255, 0.18);
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     }
     .ca-yut-tray.wait {
       background: rgba(30, 58, 138, 0.45);
@@ -244,6 +245,10 @@
     .ca-yut-tray.out {
       background: rgba(6, 95, 70, 0.45);
       border-color: rgba(110, 231, 183, 0.4);
+    }
+    .ca-yut-tray.caught {
+      background: rgba(153, 27, 27, 0.48);
+      border-color: rgba(252, 165, 165, 0.42);
     }
     .ca-yut-nums {
       display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums;
@@ -658,22 +663,24 @@
     .ca-ogongwan-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 
     .ca-ai-widget {
-      display: none; position: fixed; right: 14px; bottom: calc(68px + var(--ca-safe-bottom));
+      display: none; position: fixed; right: 14px; bottom: calc(84px + var(--ca-safe-bottom));
       z-index: 95; touch-action: none; user-select: none;
     }
     body.ca-in-app .ca-ai-widget { display: block; }
     .ca-ai-fab {
-      width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.92);
-      background: radial-gradient(circle at 30% 25%, #ffffff, #e2e8f0); padding: 2px; overflow: hidden;
-      display: flex; align-items: center; justify-content: center; cursor: grab; opacity: 0.96;
-      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.34), 0 3px 8px rgba(59, 130, 246, 0.25);
+      width: 40px; height: 40px; border-radius: 50%; border: 1.8px solid rgba(56, 189, 248, 0.55);
+      background: transparent;
+      backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); color: rgba(56, 189, 248, 0.68); text-shadow: none;
+      font-size: 13px; font-weight: 900; letter-spacing: -0.4px; padding: 0; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; cursor: grab; opacity: 0.85;
+      box-shadow: 0 3px 10px rgba(56, 189, 248, 0.12);
       transition: opacity 0.18s, transform 0.15s;
     }
     .ca-ai-fab img { border-radius: 50% !important; box-shadow: none !important; }
     .ca-ai-fab:hover, .ca-ai-widget.open .ca-ai-fab { opacity: 1; }
     .ca-ai-fab:active { cursor: grabbing; transform: scale(0.94); }
     .ca-ai-panel {
-      display: none; position: absolute; bottom: 56px; right: 0; width: 245px;
+      display: none; position: absolute; bottom: 48px; right: 0; width: 245px;
       background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(10px);
       border: 1.5px solid var(--ca-navy-800); border-radius: 14px; padding: 8px;
       box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
@@ -810,7 +817,7 @@
 
         <div style="font-size:12px;font-weight:800;color:#2563eb;margin:6px 0 10px;">STEP 2 · 맞춤형 학습 트랙</div>
         <label style="font-size:12px;font-weight:800;display:block;margin-bottom:4px;">취업 분야 선택(공단·공사/NCS 포함)</label>
-        <select id="ca-job-select" class="ca-light-sel">
+        <select id="ca-job-select" class="ca-light-sel" onchange="GosiApp.filterSignupCerts()">
           <option value="공단·공사 취업(NCS)">공단·공사 취업(NCS)</option>
           <option value="일반기업·사무 취업">일반기업·사무 취업</option>
           <option value="공무원 임용">공무원 임용</option>
@@ -851,7 +858,7 @@
       <div class="ca-header-right">
         <button type="button" id="ca-header-signup-btn" class="ca-icon-btn" onclick="GosiApp.openStandaloneSignup()">회원가입하기</button>
         <span id="ca-coin-cat" class="ca-coin-pill" onclick="GosiApp.openRanking()">0 코인</span>
-        <button type="button" class="ca-icon-btn" onclick="GosiApp.logout()">로그아웃</button>
+        <button type="button" class="ca-icon-btn" onclick="GosiApp.openSettings()">⚙️ 설정</button>
       </div>
     </header>
     <main class="ca-main">
@@ -953,7 +960,7 @@
 
   <section id="ca-screen-myroom" class="ca-screen ca-app-screen">
     <header class="ca-header">
-      <div class="ca-header-left"><button type="button" class="ca-icon-btn" onclick="GosiApp.goCategories()">◀ 홈</button><span class="ca-header-title">내 공부방</span></div>
+      <div class="ca-header-left"><button type="button" class="ca-icon-btn" onclick="GosiApp.goCategories()">◀ 홈</button><span class="ca-header-title">내 공부방</span><span id="ca-myroom-user-track" class="ca-room-track-pill"></span></div>
       <div id="ca-room-mini-turtle"></div>
     </header>
     <main class="ca-main">
@@ -1139,6 +1146,18 @@
       </div>
       <div id="ca-game-area"></div>
       <div style="font-size:11.5px;font-weight:800;color:var(--ca-navy-800);margin-top:12px;line-height:1.5;text-align:center;">🎮 리얼 아케이드 4종 미니게임 · 게임 3판 · 기출보너스 7문제 무료 체험 후 유료회원 전환 · 승/패 ±1코인</div>
+    </main>
+  </section>
+
+  <section id="ca-screen-settings" class="ca-screen ca-app-screen">
+    <header class="ca-header">
+      <div class="ca-header-left"><button type="button" class="ca-icon-btn" onclick="GosiApp.goCategories()">◀ 홈</button><span class="ca-header-title">설정</span></div>
+      <span id="ca-coin-settings" class="ca-coin-pill" onclick="GosiApp.openRanking()">0 코인</span>
+    </header>
+    <main class="ca-main">
+      <h1 class="ca-section-title">설정</h1>
+      <p class="ca-section-desc">내 정보, 구독 관리, 친구초대 이용권 및 계정 설정을 관리하세요.</p>
+      <div id="ca-settings-body"></div>
     </main>
   </section>
 
@@ -2675,7 +2694,7 @@
         if ($('ca-signup-mascot')) $('ca-signup-mascot').innerHTML = turtleImgHtml('one', 64, '회원가입 안내 캐릭터');
         if ($('ca-cat-mascot')) $('ca-cat-mascot').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 120 100" style="display:block;filter:drop-shadow(0 6px 10px rgba(15,23,42,0.22));"><defs><linearGradient id="gcTop" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3b4fd8"/><stop offset="60%" stop-color="#1e2d8a"/><stop offset="100%" stop-color="#111952"/></linearGradient><linearGradient id="gcBand" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#3346c4"/><stop offset="100%" stop-color="#152060"/></linearGradient><linearGradient id="gcGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#eab308"/></linearGradient></defs><rect x="28" y="45" width="64" height="32" rx="8" fill="url(#gcBand)" stroke="#0f172a" stroke-width="1.6"/><polygon points="60,16 112,42 60,62 8,42" fill="url(#gcTop)" stroke="#0f172a" stroke-width="1.6"/><polygon points="60,20 96,38 60,52 24,38" fill="#ffffff" opacity="0.16"/><circle cx="60" cy="40" r="3.5" fill="url(#gcGold)"/><path d="M60 40 Q88 44 96 54 L96 78" fill="none" stroke="url(#gcGold)" stroke-width="3" stroke-linecap="round"/><ellipse cx="96" cy="82" rx="4.5" ry="7" fill="url(#gcGold)"/><text x="60" y="68" text-anchor="middle" fill="url(#gcGold)" font-size="18" font-weight="900" font-family="sans-serif">고시</text></svg>`;
         if ($('ca-invite-mascot')) $('ca-invite-mascot').innerHTML = turtleImgHtml('one', 64, '친구초대 1주일 이용권 캐릭터');
-        if ($('ca-ai-fab')) $('ca-ai-fab').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 120 100" style="display:block;"><defs><linearGradient id="aiGcTop" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3b4fd8"/><stop offset="60%" stop-color="#1e2d8a"/><stop offset="100%" stop-color="#111952"/></linearGradient><linearGradient id="aiGcBand" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#3346c4"/><stop offset="100%" stop-color="#152060"/></linearGradient><linearGradient id="aiGcGold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#eab308"/></linearGradient></defs><rect x="28" y="45" width="64" height="32" rx="8" fill="url(#aiGcBand)" stroke="#0f172a" stroke-width="1.6"/><polygon points="60,16 112,42 60,62 8,42" fill="url(#aiGcTop)" stroke="#0f172a" stroke-width="1.6"/><polygon points="60,20 96,38 60,52 24,38" fill="#ffffff" opacity="0.16"/><circle cx="60" cy="40" r="3.5" fill="url(#aiGcGold)"/><path d="M60 40 Q88 44 96 54 L96 78" fill="none" stroke="url(#aiGcGold)" stroke-width="3" stroke-linecap="round"/><ellipse cx="96" cy="82" rx="4.5" ry="7" fill="url(#aiGcGold)"/><text x="60" y="68" text-anchor="middle" fill="url(#aiGcGold)" font-size="19" font-weight="900" font-family="sans-serif">one</text></svg>`;
+        if ($('ca-ai-fab')) $('ca-ai-fab').textContent = 'one';
       }
 
       const CATS = [
@@ -2762,7 +2781,7 @@
       function updateCoins() {
         save('coins', st.coins);
         const txt = `${st.coins} 코인`;
-        ['ca-coin-signup','ca-coin-cat','ca-coin-list','ca-coin-detail','ca-coin-rank','ca-coin-comm','ca-coin-inv','ca-coin-shop','ca-coin-games'].forEach(id => {
+        ['ca-coin-signup','ca-coin-cat','ca-coin-list','ca-coin-detail','ca-coin-rank','ca-coin-comm','ca-coin-inv','ca-coin-shop','ca-coin-games','ca-coin-settings'].forEach(id => {
           if ($(id)) $(id).textContent = txt;
         });
       }
@@ -2837,6 +2856,104 @@
       function adminLogin() { st.isAdmin = true; st.adminTestPaywall = false; st.isPaid = load('is_paid', false); enterCounter('관리자(개발자)'); }
       function socialLogin(who) { st.isAdmin = false; st.adminTestPaywall = false; st.isPaid = load('is_paid', false); enterCounter(who); }
       function logout() { st.isLoggedIn = false; st.isAdmin = false; st.adminTestPaywall = false; st.isPaid = load('is_paid', false); showScreen('ca-screen-login'); }
+
+      function openSettings() {
+        renderSettings();
+        showScreen('ca-screen-settings');
+      }
+
+      function cancelSubscription() {
+        showModal('구독 해지 확인', '유료회원 구독을 해지하시겠습니까? 해지 후 무료 체험 기준으로 전환됩니다.', [
+          { label: '유지하기', cls: 'ca-btn ca-btn-outline', onClick: closeModal },
+          { label: '구독 해지', cls: 'ca-btn ca-btn-primary', onClick: () => {
+            st.isPaid = false;
+            save('is_paid', false);
+            closeModal();
+            renderSettings();
+            showToast('유료회원 구독이 해지되었습니다.');
+          }}
+        ]);
+      }
+
+      function renderSettings() {
+        const body = $('ca-settings-body');
+        if (!body) return;
+        const info = load('member_info', null);
+        const pass = getWeeklyPass();
+        const isPaidNow = Boolean(st.isPaid);
+        const subStatusText = isPaidNow
+          ? '👑 유료회원 구독 중 (전 종목 기출·미니게임 무제한)'
+          : (pass
+            ? `🎟️ 1주일 이용권 적용 중 (만료일 ${esc(pass.expiresAt.slice(0, 10))})`
+            : '🎟️ 무료 체험 중 (기출 5문제 · 미니게임 3판 · 보너스 7문제)');
+
+        const invites = load('invites', []);
+        const approvedCnt = invites.filter(x => x.ok).length;
+
+        body.innerHTML = `
+          <div class="ca-quiz-card">
+            <div style="font-size:15px;font-weight:900;color:#0b132b;margin-bottom:10px;">👤 내 정보</div>
+            <div style="display:flex;flex-direction:column;gap:7px;font-size:13px;">
+              <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;background:#f8fafc;border-radius:10px;border:1px solid var(--ca-border);">
+                <span style="color:#64748b;font-weight:700;">회원명(닉네임)</span>
+                <strong style="color:#0b132b;">${esc(info?.nick || st.user)}</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;background:#f8fafc;border-radius:10px;border:1px solid var(--ca-border);">
+                <span style="color:#64748b;font-weight:700;">아이디</span>
+                <strong style="color:#0b132b;">${esc(info?.id || (st.isAdmin ? 'admin (관리자)' : '간편 접속'))}</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe;">
+                <span style="color:#1e40af;font-weight:800;">선택한 직종</span>
+                <strong style="color:#1d4ed8;">${esc(info?.job || '미설정 (회원가입 시 선택)')}</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe;">
+                <span style="color:#1e40af;font-weight:800;">선택한 자격증</span>
+                <strong style="color:#1d4ed8;">${esc(info?.cert || '미설정 (회원가입 시 선택)')}</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;background:#f8fafc;border-radius:10px;border:1px solid var(--ca-border);">
+                <span style="color:#64748b;font-weight:700;">공부 목표</span>
+                <strong style="color:#334155;text-align:right;max-width:62%;">${esc(info?.goal || '미입력')}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="ca-quiz-card">
+            <div style="font-size:15px;font-weight:900;color:#0b132b;margin-bottom:6px;">💳 구독 관리</div>
+            <div style="font-size:12.5px;font-weight:800;color:${isPaidNow || pass ? '#059669' : '#475569'};margin-bottom:10px;">${subStatusText}</div>
+            ${isPaidNow ? `
+              <button type="button" class="ca-btn ca-btn-outline" style="padding:10px;font-size:13px;color:#b91c1c;border-color:#fecaca;" onclick="GosiApp.cancelSubscription()">구독 해지하기</button>
+            ` : `
+              <div class="ca-plan-grid" style="margin:6px 0 0;">
+                <div class="ca-plan-card">
+                  <div style="font-weight:800;font-size:12.5px;">월간 이용권</div>
+                  <div style="font-size:16px;font-weight:900;color:var(--ca-accent);margin:4px 0;">5,500원</div>
+                  <button type="button" class="ca-btn ca-btn-primary" style="padding:8px;font-size:12px;" onclick="GosiApp.buyPlan('월간 5,500원', 'settings')">월간 구독</button>
+                </div>
+                <div class="ca-plan-card">
+                  <div style="font-weight:800;font-size:12.5px;">연간(10% 할인)</div>
+                  <div style="font-size:16px;font-weight:900;color:#b45309;margin:4px 0;">59,400원</div>
+                  <button type="button" class="ca-btn ca-btn-primary" style="padding:8px;font-size:12px;" onclick="GosiApp.buyPlan('연간 59,400원', 'settings')">연간 구독</button>
+                </div>
+              </div>
+            `}
+          </div>
+
+          <div class="ca-quiz-card">
+            <div style="font-size:15px;font-weight:900;color:#0b132b;margin-bottom:6px;">🎟️ 친구초대 이용권</div>
+            <div style="font-size:12.5px;color:#334155;line-height:1.5;margin-bottom:10px;">
+              ${pass ? `현재 일주일 이용권 적용 중 (만료일 ${esc(pass.expiresAt.slice(0, 10))})` : '친구를 초대하고 개발자 승인 후 1주일 이용권을 무료로 받아보세요.'}
+              <br/><span style="font-size:11.5px;color:#64748b;">초대 신청 ${invites.length}건 · 승인 완료 ${approvedCnt}건</span>
+            </div>
+            <button type="button" class="ca-btn ca-btn-primary" style="margin-top:0;padding:10px;font-size:13px;" onclick="GosiApp.openInvite()">🎟️ 친구초대 이용권 관리하기 ▶</button>
+          </div>
+
+          <div class="ca-quiz-card">
+            <div style="font-size:15px;font-weight:900;color:#0b132b;margin-bottom:10px;">🚪 계정 관리</div>
+            <button type="button" class="ca-btn ca-btn-outline" style="padding:11px;font-size:13.5px;margin-bottom:8px;" onclick="GosiApp.logout()">로그아웃</button>
+            <button type="button" class="ca-btn ca-btn-outline" style="padding:9px;font-size:12px;color:#b91c1c;border-color:#fecaca;" onclick="GosiApp.confirmDeleteAccount()">데이터 초기화 (회원탈퇴)</button>
+          </div>
+        `;
+      }
 
       let regIdCheckedOk = false;
       function isDuplicateId(regId) {
@@ -3018,6 +3135,8 @@
         showToast(`${label} 유료회원 전환 완료! 무제한 이용이 열렸습니다.`);
         if (resumeTarget === 'game') {
           selectRealGame(rg.mode || 'card');
+        } else if (resumeTarget === 'settings') {
+          renderSettings();
         } else {
           renderQ();
         }
@@ -4025,6 +4144,13 @@
 
       function openMyRoom() {
         $('ca-room-mini-turtle').innerHTML = turtleImgHtml('one', 36, '내 공부방 미니 캐릭터');
+        const trackEl = $('ca-myroom-user-track');
+        if (trackEl) {
+          const info = load('member_info', null);
+          const parts = [info?.job, info?.cert].filter(Boolean);
+          trackEl.textContent = parts.length ? parts.join(' · ') : '직종·자격증 미설정';
+          trackEl.title = trackEl.textContent;
+        }
         st.roomDrawer = '';
         $('ca-room-drawer').style.display = 'none';
         $('ca-notebook-pad').value = load('notebook_pad', '');
@@ -4786,10 +4912,7 @@
           leftTxt = `🃏 정답매칭: ${matchedPairs} / 6쌍`;
           rightTxt = `⏱️ 남은시간: ${Math.ceil(rg.timeLeft)}초`;
         } else if (rg.mode === 'yut') {
-          const tFin = rg.turtleTeam.filter(p => p.finished).length;
-          const rFin = rg.rabbitTeam.filter(p => p.finished).length;
-          leftTxt = `🐢팀 ${tFin}/3나옴 · 🐇팀 ${rFin}/3나옴`;
-          rightTxt = rg.yutResultLabel;
+          hud.style.display = 'none';
           const throwBtn = $('ca-yut-throw-btn');
           const hasPendingBonus = rg.yutPendingSteps && rg.yutPendingSteps.length > 0;
           if (throwBtn) {
@@ -4833,14 +4956,20 @@
             const rWait = rg.rabbitTeam.filter(p => !p.finished && !p.eliminated && p.pos === 0);
             const tOut = rg.turtleTeam.filter(p => p.finished && !p.eliminated);
             const rOut = rg.rabbitTeam.filter(p => p.finished && !p.eliminated);
+            const tCaught = rg.turtleTeam.filter(p => p.eliminated);
+            const rCaught = rg.rabbitTeam.filter(p => p.eliminated);
             trays.innerHTML = `
               <div class="ca-yut-tray wait">
-                <span style="color:#93c5fd;">대기판</span>
+                <span style="color:#93c5fd;">대기</span>
                 <span class="ca-yut-nums"><span style="color:#6ee7b7;">거북 ${tWait.length}</span><span style="opacity:0.35;">|</span><span style="color:#f9a8d4;">토끼 ${rWait.length}</span></span>
               </div>
               <div class="ca-yut-tray out">
-                <span style="color:#fde047;">말 나옴</span>
+                <span style="color:#fde047;">나옴</span>
                 <span class="ca-yut-nums"><span style="color:#6ee7b7;">거북 ${tOut.length}</span><span style="opacity:0.35;">|</span><span style="color:#f9a8d4;">토끼 ${rOut.length}</span></span>
+              </div>
+              <div class="ca-yut-tray caught">
+                <span style="color:#fca5a5;">잡힘</span>
+                <span class="ca-yut-nums"><span style="color:#6ee7b7;">거북 ${tCaught.length}</span><span style="opacity:0.35;">|</span><span style="color:#f9a8d4;">토끼 ${rCaught.length}</span></span>
               </div>
             `;
           }
@@ -4852,7 +4981,10 @@
           leftTxt = `🧱 추출: ${rg.extractedCount}/5 (잔여 ${remainBlocks}블록)`;
           rightTxt = `⚖️ 균형도: ${Math.max(0, Math.round(rg.stability))}%`;
         }
-        hud.innerHTML = `<span>${leftTxt}</span><span style="color:#fde047;">${rightTxt}</span>`;
+        if (rg.mode !== 'yut') {
+          hud.style.display = 'flex';
+          hud.innerHTML = `<span>${leftTxt}</span><span style="color:#fde047;">${rightTxt}</span>`;
+        }
       }
 
       function toggleGameQuiz() {
@@ -5073,8 +5205,8 @@
         }
         rg.selectedTurtleId = id;
         if (rg.yutPhase === 'turtle_choose' && rg.yutPendingSteps && rg.yutPendingSteps.length > 0) {
-          // 윷 던진 직후 거북이 번호를 누르면 해당 거북이가 바로 출발/전진!
-          chooseYutAction(target.pos === 0 ? 'new' : 'solo');
+          // 윷 던진 직후 거북이 번호를 누르면 반드시 선택한 해당 번호의 거북이만 출발/전진!
+          chooseYutAction('pick');
           return;
         }
         showToast(`🐢 거북 #${id}번이 선택되었습니다. 윷을 던지세요!`);
@@ -5084,7 +5216,7 @@
       function handleYutTap(px, py) {
         if (rg.isOver || rg.mode !== 'yut') return false;
         for (const t of rg.turtleTeam) {
-          if (t.finished || t.eliminated) continue;
+          if (t.finished || t.eliminated || t.pos === 0) continue;
           const tx = t.visX || 0;
           const ty = t.visY || 0;
           if (Math.hypot(px - tx, py - ty) <= 22) {
@@ -5120,7 +5252,18 @@
         let caughtBonus = false;
         const movedTurtles = [];
 
-        if (actionType === 'stack') {
+        if (actionType === 'pick') {
+          if (picked) {
+            const wasWait = picked.pos === 0;
+            advanceYutPiece(picked, res.step);
+            movedTurtles.push(picked);
+            actionTag = wasWait ? ` [거북#${picked.id} 출발!]` : ` [거북#${picked.id} 이동]`;
+          } else if (leadTurtle) {
+            advanceYutPiece(leadTurtle, res.step);
+            movedTurtles.push(leadTurtle);
+            actionTag = ` [거북#${leadTurtle.id} 이동]`;
+          }
+        } else if (actionType === 'stack') {
           // 엎기: 대기 중인 거북이만 새로 출발시키고, 기존 윷판에 나왔던 거북이는 움직이지 못하게 설정
           const pickedWait = rg.selectedTurtleId ? activeTurtles.find(p => p.id === rg.selectedTurtleId && p.pos === 0) : null;
           const waitingTurtle = pickedWait || activeTurtles.find(p => p.pos === 0);
@@ -5221,6 +5364,7 @@
         const yutMoBonusMsg = rg.yutBonusTurn ? `🎉 [${res.short}] 한 번 더 던지세요!` : '';
         rg.yutBonusTurn = false;
 
+        rg.selectedTurtleId = null;
         rg.turtleJump = 1;
         rg.yutCenterBadge = `거북 ${res.short}`;
         rg.yutCenterSub = `거북팀 ${res.name}${actionTag}`;
@@ -6257,10 +6401,59 @@
         } catch (e) {}
       }
 
-      const sel = $('ca-cert-select');
-      CATS.forEach(c => c.certs.forEach(name => {
-        const opt = document.createElement('option'); opt.value = name; opt.textContent = `[${c.name}] ${name}`; sel.appendChild(opt);
-      }));
+      function filterSignupCerts() {
+        const jobVal = $('ca-job-select')?.value || '공단·공사 취업(NCS)';
+        const sel = $('ca-cert-select');
+        if (!sel) return;
+        const allowedByJob = {
+          '공단·공사 취업(NCS)': {
+            catIds: ['ncs_job'],
+            extraCerts: ['정보처리기사', '전기기사', '일반기계기사', '컴퓨터활용능력 1급(필기)', '한국사능력검정시험']
+          },
+          '일반기업·사무 취업': {
+            catIds: ['gisa', 'saneop', 'gineung'],
+            extraCerts: ['전산세무 1급', '전산회계 1급', '금융자산관리 과정', '직업상담사 2급']
+          },
+          '공무원 임용': {
+            catIds: [],
+            extraCerts: [
+              '9급 일반행정직', '소방공무원', '경찰공무원', '해양경찰', '9급 교육행정직',
+              '9급 세무직', '9급 사회복지직', '계리직 공무원', '군무원 시험', '고용노동직 공무원',
+              '한국사능력검정시험'
+            ]
+          },
+          '전문자격 창업·취업': {
+            catIds: ['special'],
+            extraCerts: []
+          },
+          '한국사·사료 심화연구': {
+            catIds: [],
+            extraCerts: [
+              '한국사 심화기출', '한국사 원전·고전해독', '한국사능력검정시험',
+              '국어 영역·한국사·원전 기출', '한국사', '생활과 윤리·윤리와 사상',
+              '사회·문화·정치와 법', '고등 내신 통합 대비', '모의고사 실전 훈련'
+            ]
+          }
+        };
+        const rule = allowedByJob[jobVal];
+        const prevVal = sel.value;
+        sel.innerHTML = '';
+        const added = new Set();
+        CATS.forEach(c => {
+          c.certs.forEach(name => {
+            const match = !rule || rule.catIds.includes(c.id) || rule.extraCerts.includes(name);
+            if (match && !added.has(name)) {
+              added.add(name);
+              const opt = document.createElement('option');
+              opt.value = name;
+              opt.textContent = `[${c.name}] ${name}`;
+              sel.appendChild(opt);
+            }
+          });
+        });
+        if (prevVal && added.has(prevVal)) sel.value = prevVal;
+      }
+      filterSignupCerts();
       mountStaticMascots();
       updateCoins();
       syncSignupVisibility();
@@ -6271,7 +6464,7 @@
       }
 
       return {
-        showScreen, openStandaloneSignup, backFromSignup, login, adminLogin, socialLogin, logout, finishSignup, onRegIdInput, checkRegIdDuplicate,
+        showScreen, openStandaloneSignup, backFromSignup, login, adminLogin, socialLogin, logout, openSettings, cancelSubscription, finishSignup, filterSignupCerts, onRegIdInput, checkRegIdDuplicate,
         toggleAllTerms, syncAllTermsCheck, showPolicyModal, closeModal,
         goCategories, openCat, backList, openCert, switchMode, pickOpt, checkBlank, nextQ, switchExpPage, buyPlan,
         openRanking, sendChat, openComm, setCommView,
