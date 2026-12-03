@@ -273,6 +273,22 @@
       touch-action: none;
       cursor: pointer;
     }
+    .ca-jenga-center-notice {
+      position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, -50%) scale(0.94);
+      width: 84%; max-width: 280px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      border-radius: 16px; padding: 12px 14px;
+      color: #0f172a; text-align: center;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.24);
+      pointer-events: none; z-index: 15;
+      opacity: 0; transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .ca-jenga-center-notice.show {
+      opacity: 1; transform: translate(-50%, -50%) scale(1);
+    }
     .ca-game-qdrawer {
       margin-top: 10px;
       background: rgba(15, 23, 42, 0.92);
@@ -5051,6 +5067,8 @@
           rg.stability = 100;
           rg.extractedCount = 0;
           rg.collapsed = false;
+          rg.pendingJengaBlockId = null;
+          rg.jengaFreePulls = 0;
         }
       }
 
@@ -5100,9 +5118,12 @@
         const trialLabel = hasGamePaidAccess()
           ? '무제한'
           : `체험 ${Math.min(st.gameBonusCount, GAME_BONUS_FREE_LIMIT)}/${GAME_BONUS_FREE_LIMIT}문제`;
+        const jengaSelTitle = (rg.mode === 'jenga' && rg.pendingJengaBlockId !== null && rg.pendingJengaBlockId !== undefined)
+          ? `🧱 [기출${rg.pendingJengaBlockId + 1}] 블록 추출 문제 (${trialLabel})`
+          : `📘 기출 보너스 미션 (${trialLabel} · ${esc(q.year)})`;
         d.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-            <span style="font-weight:800;color:#fde047;">📘 기출 보너스 미션 (${trialLabel} · ${esc(q.year)})</span>
+            <span style="font-weight:800;color:#fde047;">${jengaSelTitle}</span>
             <button type="button" style="background:rgba(255,255,255,0.14);color:#fff;border:none;border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;" onclick="GosiApp.nextRealGameQuiz()">다음 문제 ▶</button>
           </div>
           <div style="margin-bottom:6px;line-height:1.45;color:#f8fafc;">${esc(q.q)}</div>
@@ -5179,6 +5200,7 @@
             ${yutTraysHtml}
             <div class="ca-game-canvas-wrap">
               <canvas id="ca-real-game-canvas"></canvas>
+              <div id="ca-jenga-center-msg" class="ca-jenga-center-notice" aria-live="polite"></div>
             </div>
             ${bottomControls}
             <div id="ca-rg-qdrawer" class="ca-game-qdrawer" style="display:none;"></div>
@@ -5266,7 +5288,8 @@
         } else if (rg.mode === 'jenga') {
           const remainBlocks = rg.blocks.filter(b => !b.pulled).length;
           const goal = rg.jengaGoal || 5;
-          leftTxt = `🧱 ${rg.jengaShapeLabel || '젠가'} · ${rg.extractedCount}/${goal} (총 ${rg.blocks.length}개·잔여 ${remainBlocks})`;
+          const pullBadge = rg.jengaFreePulls > 0 ? ` · 🎟️추출기회 ${rg.jengaFreePulls}회` : '';
+          leftTxt = `🧱 ${rg.jengaShapeLabel || '젠가'} · ${rg.extractedCount}/${goal} (잔여 ${remainBlocks})${pullBadge}`;
           rightTxt = `⚖️ 균형도: ${Math.max(0, Math.round(rg.stability))}%`;
         }
         if (rg.mode !== 'yut') {
@@ -5291,18 +5314,100 @@
         }
       }
 
-      function removeOneJengaBlockOnWrong() {
-        const candidates = rg.blocks.filter(b => !b.pulled);
-        if (!candidates.length) return;
-        const target = candidates[Math.floor(Math.random() * candidates.length)];
-        target.pulled = true;
-        const remainInLayer = rg.blocks.filter(x => x.layer === target.layer && !x.pulled).length;
-        rg.stability -= 18;
-        rg.wobbleVel += (target.slot === 0 ? -2.0 : 2.0);
-        if (rg.stability <= 0 || remainInLayer === 0) {
+      let jengaCenterTimer = null;
+      function showJengaCenterMsg(title, desc, durationMs = 2600) {
+        const el = $('ca-jenga-center-msg');
+        if (!el) return;
+        el.innerHTML = `<div style="font-size:13.5px;font-weight:900;color:#0b132b;margin-bottom:3px;">${esc(title)}</div><div style="font-size:11.5px;font-weight:700;color:#334155;line-height:1.45;">${esc(desc)}</div>`;
+        el.classList.add('show');
+        if (jengaCenterTimer) clearTimeout(jengaCenterTimer);
+        jengaCenterTimer = setTimeout(() => {
+          el.classList.remove('show');
+          jengaCenterTimer = null;
+        }, durationMs);
+      }
+
+      function extractSelectedJengaBlock(blockId) {
+        const b = rg.blocks.find(x => x.id === blockId && !x.pulled);
+        if (!b) return null;
+
+        // 빼기 직전 기준 층 순위(위에서부터 0=맨윗줄, 1=두번째줄, 2이상=세번째줄 아래)와 해당 줄 블록 개수 계산
+        const activeLayersDesc = [...new Set(rg.blocks.filter(x => !x.pulled).map(x => x.layer))].sort((a, c) => c - a);
+        const rankFromTop = activeLayersDesc.indexOf(b.layer);
+        const countBeforePull = rg.blocks.filter(x => x.layer === b.layer && !x.pulled).length;
+
+        b.pulled = true;
+        SoundFX.play('jenga_pull');
+        rg.extractedCount++;
+
+        const isTopTwoLayer = (rankFromTop === 0 || rankFromTop === 1);
+        const shouldCollapse = !isTopTwoLayer && countBeforePull <= 2;
+
+        if (isTopTwoLayer) {
+          // 맨윗줄·두번째줄은 절대 무너지지 않음
+          rg.stability = Math.max(25, rg.stability - 4);
+          rg.wobbleVel += (Math.random() - 0.5) * 0.6;
+        } else if (shouldCollapse) {
+          // 세번째줄 아래에서 한 줄에 2개 이하로 있을 때 빼면 붕괴
+          rg.stability = 0;
+          rg.wobbleVel += (b.slot === 0 ? -2.4 : 2.4);
           rg.collapsed = true;
-          setTimeout(() => settleRealGame(false, '오답 블록 제거로 탑의 균형이 무너졌습니다! (-1코인)'), 450);
+          setTimeout(() => settleRealGame(false, '세 번째 줄 아래(2개 이하) 지지 블록을 빼서 젠가 탑이 무너졌습니다! (-1코인)'), 500);
+        } else {
+          // 세번째줄 아래라도 3개 이상 있던 줄에서 1개 뺄 때는 안전
+          rg.stability = Math.max(20, rg.stability - 8);
+          rg.wobbleVel += (b.slot === 0 ? -1.1 : (b.slot === 2 ? 1.1 : (Math.random() - 0.5) * 1.2));
         }
+
+        if (!shouldCollapse && rg.extractedCount >= (rg.jengaGoal || 5)) {
+          settleRealGame(true, `기출 젠가(${rg.jengaShapeLabel || ''}) ${rg.extractedCount}개 블록을 완벽하게 추출했습니다! (+1코인)`);
+        }
+        return b;
+      }
+
+      function addTopJengaBlockOnWrong() {
+        const active = rg.blocks.filter(x => !x.pulled);
+        const maxLayer = active.length ? Math.max(...active.map(x => x.layer)) : -1;
+        const topEdge = active.length ? Math.max(...active.map(x => (x.stackY || 0) + (x.bh || 22))) : 0;
+        const nextId = rg.blocks.length ? Math.max(...rg.blocks.map(x => x.id)) + 1 : 0;
+        const variants = [
+          { bw: 22, bh: 44, isVert: true, label: '세로 기둥' },
+          { bw: 48, bh: 22, isVert: false, label: '가로' },
+          { bw: 26, bh: 38, isVert: true, label: '세로' },
+          { bw: 56, bh: 18, isVert: false, label: '긴 가로' }
+        ];
+        const v = variants[Math.floor(Math.random() * variants.length)];
+        const newBlock = {
+          id: nextId,
+          layer: maxLayer + 1,
+          slot: 1,
+          bw: v.bw,
+          bh: v.bh,
+          isVert: v.isVert,
+          shapeTag: v.label,
+          relX: (Math.random() - 0.5) * 32,
+          stackY: topEdge + 2,
+          initRot: (Math.random() - 0.5) * 0.05,
+          pulled: false,
+          pullAnim: 0,
+          dropProg: 0,
+          dropDuration: 3.0,
+          dropLanded: false,
+          fallX: 0,
+          fallY: 0,
+          fallRot: 0,
+          vx: (Math.random() - 0.5) * 180,
+          vy: 0,
+          vrot: (Math.random() - 0.5) * 5,
+          danger: false,
+          isPenaltyTop: true,
+          hitPoly: null
+        };
+        rg.blocks.push(newBlock);
+        rg.jengaTowerHeight = Math.max(rg.jengaTowerHeight || 180, newBlock.stackY + v.bh + 14);
+        rg.wobbleVel += (Math.random() - 0.5) * 1.4;
+        rg.stability = Math.max(15, rg.stability - 6);
+        return newBlock;
       }
 
       function solveRealGameQuiz(idx) {
@@ -5356,16 +5461,27 @@
             rg.movesLeft += 2;
             bonusMsg = '⭕ 정답! 기출 연료 +2칸 충전 완료!';
           } else if (rg.mode === 'jenga') {
-            rg.stability = Math.min(100, rg.stability + 25);
-            rg.wobbleVel *= 0.2;
-            bonusMsg = '⭕ 정답! 젠가 탑 균형도 +25% 회복!';
+            if (rg.pendingJengaBlockId !== null && rg.pendingJengaBlockId !== undefined) {
+              const extracted = extractSelectedJengaBlock(rg.pendingJengaBlockId);
+              rg.pendingJengaBlockId = null;
+              bonusMsg = extracted
+                ? `⭕ 정답! [기출${extracted.id + 1}] 블록을 성공적으로 빼냈습니다!`
+                : '⭕ 정답! 젠가 탑 균형도 +20% 회복!';
+              showJengaCenterMsg('⭕ 정답입니다!', extracted ? `[기출${extracted.id + 1}] 블록을 성공적으로 빼냈습니다!` : '젠가 탑 균형도가 회복되었습니다.');
+            } else {
+              rg.jengaFreePulls = (rg.jengaFreePulls || 0) + 1;
+              bonusMsg = `⭕ 정답! 원하는 블록 1개를 바로 뺄 수 있는 기회 획득! (보유 ${rg.jengaFreePulls}회 · 위 블록을 터치하세요)`;
+              showJengaCenterMsg('⭕ 정답! 추출 기회 획득', `위 탑에서 원하는 블록 1개를 터치해 바로 뺄 수 있습니다. (보유 ${rg.jengaFreePulls}회)`);
+            }
           }
         } else {
           SoundFX.play('crash');
           bonusMsg = `❌ 오답! 정답은 ${rg.qObj.ans + 1}번입니다.`;
           if (rg.mode === 'jenga') {
-            removeOneJengaBlockOnWrong();
-            bonusMsg += ' (벌칙: 젠가 블록 1개 강제 제거!)';
+            rg.pendingJengaBlockId = null;
+            const added = addTopJengaBlockOnWrong();
+            bonusMsg += ` (오답 → 맨 위에 ${added.shapeTag} 블록 [기출${added.id + 1}]이 3초간 천천히 쌓입니다!)`;
+            showJengaCenterMsg('❌ 오답입니다!', `정답 ${rg.qObj.ans + 1}번 · 맨 위에 ${added.shapeTag} 블록 [기출${added.id + 1}]이 3초간 쌓입니다.`, 3000);
           }
         }
         const reachedLimit = !hasGamePaidAccess() && st.gameBonusCount >= GAME_BONUS_FREE_LIMIT;
@@ -5794,26 +5910,37 @@
 
       function handleJengaTap(px, py) {
         if (rg.isOver || rg.collapsed) return;
+        if (!hasGamePaidAccess() && st.gameBonusCount >= GAME_BONUS_FREE_LIMIT) {
+          showGamePaywall(
+            '기출 보너스 미션 7문제 체험 완료',
+            '기출 보너스 미션 7문제(정답·오답 무관) 이용이 완료되었습니다.<br/>이후 무제한 이용은 유료회원에게 제공됩니다.'
+          );
+          return;
+        }
         for (let i = rg.blocks.length - 1; i >= 0; i--) {
           const b = rg.blocks[i];
-          if (b.pulled || !b.hitPoly) continue;
+          if (b.pulled || !b.hitPoly || (b.dropDuration > 0 && b.dropProg < 1)) continue;
           const p = b.hitPoly;
           if (px >= p.minX && px <= p.maxX && py >= p.minY && py <= p.maxY) {
-            b.pulled = true;
-            SoundFX.play('wood');
-            rg.extractedCount++;
-
-            const remainInLayer = rg.blocks.filter(x => x.layer === b.layer && !x.pulled).length;
-            const risk = (remainInLayer === 0 ? 48 : (b.danger ? 24 : 13)) + Math.random() * 10;
-            rg.stability -= risk;
-            rg.wobbleVel += (b.slot === 0 ? -1.8 : (b.slot === 2 ? 1.8 : (Math.random() - 0.5) * 2.4));
-
-            if (rg.stability <= 0 || remainInLayer === 0) {
-              rg.collapsed = true;
-              setTimeout(() => settleRealGame(false, '무게중심이 무너져 젠가 탑이 붕괴되었습니다! (-1코인)'), 500);
-            } else if (rg.extractedCount >= (rg.jengaGoal || 5)) {
-              settleRealGame(true, `기출 젠가(${rg.jengaShapeLabel || ''}) ${rg.extractedCount}개 블록을 완벽하게 추출했습니다! (+1코인)`);
+            if (rg.jengaFreePulls > 0) {
+              rg.jengaFreePulls--;
+              rg.pendingJengaBlockId = null;
+              extractSelectedJengaBlock(b.id);
+              showJengaCenterMsg(`🧱 [기출${b.id + 1}] 블록 추출!`, `추출 기회를 사용해 블록을 빼냈습니다. (남은 기회 ${rg.jengaFreePulls}회)`);
+              updateGameHud();
+              break;
             }
+            rg.pendingJengaBlockId = b.id;
+            rg.qObj = getSafeGameQ();
+            rg.qSolved = false;
+            rg.showQuiz = true;
+            SoundFX.play('flip');
+            const d = $('ca-rg-qdrawer');
+            if (d) {
+              d.style.display = 'block';
+              renderGameQuizDrawerContent();
+            }
+            showJengaCenterMsg(`🧱 [기출${b.id + 1}] 블록 선택`, '아래 문제를 맞히면 블록 추출, 틀리면 맨 위에 블록이 추가됩니다.');
             updateGameHud();
             break;
           }
@@ -6499,8 +6626,19 @@
           const pullShiftX = b.pulled ? b.pullAnim * 95 : 0;
           const pullShiftY = b.pulled ? b.pullAnim * -30 : 0;
 
+          let dropShiftY = 0;
+          if (b.dropDuration > 0 && b.dropProg < 1) {
+            b.dropProg = Math.min(1, b.dropProg + dt / b.dropDuration);
+            const easeOut = 1 - Math.pow(1 - b.dropProg, 3);
+            dropShiftY = -(1 - easeOut) * 115;
+            if (b.dropProg >= 1 && !b.dropLanded) {
+              b.dropLanded = true;
+              SoundFX.play('wood');
+              rg.wobbleVel += (Math.random() - 0.5) * 1.2;
+            }
+          }
           const bx = baseX + (b.relX || 0) * towerScale + sway + pullShiftX + b.fallX;
-          const by = baseY - (b.stackY || 0) * towerScale + pullShiftY + b.fallY;
+          const by = baseY - (b.stackY || 0) * towerScale + pullShiftY + dropShiftY + b.fallY;
 
           ctx.save();
           ctx.translate(bx, by - blockH / 2);
@@ -6540,14 +6678,25 @@
           ctx.fill();
           ctx.stroke();
 
-          // 3D 정면 (나뭇결 + 베벨)
+          // 3D 정면 (나뭇결 + 베벨 · 선택 블록/오답 추가 블록 구분)
+          const isSelBlock = rg.pendingJengaBlockId === b.id;
           const frontGrad = ctx.createLinearGradient(x0, y0, x0, y0 + blockH);
-          frontGrad.addColorStop(0, b.layer % 2 === 0 ? '#fbbf24' : '#f59e0b');
-          frontGrad.addColorStop(1, b.layer % 2 === 0 ? '#d97706' : '#b45309');
+          if (isSelBlock) {
+            frontGrad.addColorStop(0, '#7dd3fc');
+            frontGrad.addColorStop(1, '#0284c7');
+          } else if (b.isPenaltyTop) {
+            frontGrad.addColorStop(0, '#fca5a5');
+            frontGrad.addColorStop(1, '#dc2626');
+          } else {
+            frontGrad.addColorStop(0, b.layer % 2 === 0 ? '#fbbf24' : '#f59e0b');
+            frontGrad.addColorStop(1, b.layer % 2 === 0 ? '#d97706' : '#b45309');
+          }
           ctx.fillStyle = frontGrad;
           ctx.fillRect(x0, y0, blockW, blockH);
-          ctx.strokeStyle = '#78350f';
+          ctx.strokeStyle = isSelBlock ? '#fde047' : '#78350f';
+          ctx.lineWidth = isSelBlock ? 2.4 : 1;
           ctx.strokeRect(x0, y0, blockW, blockH);
+          ctx.lineWidth = 1;
 
           // 윗모서리 광택선
           ctx.strokeStyle = 'rgba(255,255,255,0.45)';
