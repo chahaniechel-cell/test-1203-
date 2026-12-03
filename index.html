@@ -573,9 +573,12 @@
     .ca-cozy-pal-btn:active { transform: scale(0.92); }
     .ca-cozy-pal-btn:hover { border-color: var(--ca-accent); background: #eff6ff; }
     .ca-game-trial-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
       background: #ffffff; border: 1px solid var(--ca-border); border-radius: 12px;
-      padding: 8px 11px; margin-bottom: 10px; font-size: 11.5px; font-weight: 800; color: var(--ca-navy-900);
+      padding: 5px 9px; margin-top: 0; margin-bottom: 8px; font-size: 11.5px; font-weight: 800; color: var(--ca-navy-900);
+    }
+    #ca-screen-games .ca-main {
+      padding-top: 4px;
     }
     .ca-signup-terms {
       background: #f8fafc; border: 1px solid var(--ca-border); border-radius: 12px;
@@ -936,7 +939,7 @@
     <main class="ca-main">
       <div class="ca-quiz-card">
         <div style="font-weight:800;margin-bottom:6px;">🪙 코인 적립·차감 규칙</div>
-        <div style="font-size:12px;line-height:1.55;">정답 10개당 +1코인 · 오답 5개당 -1코인 · 댓글 3개당 +1코인 · 미니게임 승/패 ±1코인</div>
+        <div style="font-size:12px;line-height:1.55;">정답 10개당 +1코인 · 오답 5개당 -1코인 · 댓글 3개당 +1코인 · 미니게임 10승 +1코인 · 10패 -1코인</div>
       </div>
       <div id="ca-my-rank-banner" class="ca-quiz-card" style="background:#eff6ff;border-color:#93c5fd;"></div>
       <div id="ca-rank-list"></div>
@@ -1162,7 +1165,7 @@
         <button type="button" class="ca-tab-btn" id="ca-gtab-jenga" onclick="GosiApp.selectRealGame('jenga')">🧱 기출 젠가</button>
       </div>
       <div id="ca-game-area"></div>
-      <div style="font-size:11.5px;font-weight:800;color:var(--ca-navy-800);margin-top:12px;line-height:1.5;text-align:center;">🎮 리얼 아케이드 4종 미니게임 · 게임 3판 · 기출보너스 7문제 무료 체험 후 유료회원 전환 · 승/패 ±1코인</div>
+      <div style="font-size:11.5px;font-weight:800;color:var(--ca-navy-800);margin-top:12px;line-height:1.5;text-align:center;">🎮 리얼 아케이드 4종 미니게임 · 게임 3판 · 기출보너스 7문제 무료 체험 후 유료회원 전환 · 10승 +1코인 · 10패 -1코인</div>
     </main>
   </section>
 
@@ -2989,6 +2992,8 @@
         user: '학습자', coins: load('coins', 10), correctStreak: 0, wrongStreak: 0, solvedCount: 0,
         gameRoundCount: load('game_round_cnt', 0),
         gameCompletedRounds: load('game_done_cnt', 0),
+        gameWinCount: load('game_win_cnt', 0),
+        gameLossCount: load('game_loss_cnt', 0),
         gameBonusCount: load('game_bonus_cnt', 0),
         isPaid: load('is_paid', false), isAdmin: false, adminTestPaywall: false,
         catIdx: 0, certName: '', mode: 'mc', qIdx: 0, score: 0, answered: false,
@@ -3159,13 +3164,20 @@
                 <span style="color:#64748b;font-weight:700;">아이디</span>
                 <strong style="color:#0b132b;">${esc(info?.id || (st.isAdmin ? 'admin (관리자)' : '간편 접속'))}</strong>
               </div>
-              <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe;">
-                <span style="color:#1e40af;font-weight:800;">선택한 직종</span>
-                <strong style="color:#1d4ed8;">${esc(info?.job || '미설정 (회원가입 시 선택)')}</strong>
-              </div>
-              <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe;">
-                <span style="color:#1e40af;font-weight:800;">선택한 자격증</span>
-                <strong style="color:#1d4ed8;">${esc(info?.cert || '미설정 (회원가입 시 선택)')}</strong>
+              <div style="display:flex;flex-direction:column;gap:6px;padding:9px 10px;background:#eff6ff;border-radius:10px;border:1px solid #bfdbfe;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <span style="color:#1e40af;font-weight:800;">선택한 직종</span>
+                  <span style="font-size:11px;color:#3b82f6;font-weight:700;">변경 가능</span>
+                </div>
+                <select id="ca-settings-job" class="ca-light-sel" style="margin:0;padding:7px 9px;font-size:12.5px;font-weight:800;color:#1d4ed8;border-color:#93c5fd;background:#fff;" onchange="GosiApp.filterSettingsCerts()">
+                  ${JOB_TRACK_OPTIONS.map(j => `<option value="${esc(j)}"${(info?.job || JOB_TRACK_OPTIONS[0]) === j ? ' selected' : ''}>${esc(j)}</option>`).join('')}
+                </select>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:2px;">
+                  <span style="color:#1e40af;font-weight:800;">선택한 자격증</span>
+                  <span style="font-size:11px;color:#3b82f6;font-weight:700;">직종 연동</span>
+                </div>
+                <select id="ca-settings-cert" class="ca-light-sel" style="margin:0;padding:7px 9px;font-size:12.5px;font-weight:800;color:#1d4ed8;border-color:#93c5fd;background:#fff;"></select>
+                <button type="button" class="ca-btn ca-btn-primary" style="padding:8px 12px;font-size:12.5px;margin-top:2px;" onclick="GosiApp.saveSettingsTrack()">직종·자격증 변경 저장</button>
               </div>
               <div style="display:flex;justify-content:space-between;gap:8px;padding:7px 10px;background:#f8fafc;border-radius:10px;border:1px solid var(--ca-border);">
                 <span style="color:#64748b;font-weight:700;">공부 목표</span>
@@ -3210,6 +3222,7 @@
             <button type="button" class="ca-btn ca-btn-outline" style="padding:9px;font-size:12px;color:#b91c1c;border-color:#fecaca;" onclick="GosiApp.confirmDeleteAccount()">데이터 초기화 (회원탈퇴)</button>
           </div>
         `;
+              filterSettingsCerts(info?.cert || '');
       }
 
       let regIdCheckedOk = false;
@@ -3662,7 +3675,7 @@
       const DEFAULT_FAQS = [
         { q: 'Q1. 무료 문제 풀이와 게임은 몇 회까지 가능한가요?', a: 'A. 기출문제 5문제, 미니게임 3판, 기출보너스 미션 7문제까지 무료로 제공되며, 이후부터는 유료회원에게 제공됩니다.' },
         { q: 'Q2. 기출문제와 한국사·고등 수능 문항은 얼마나 수록되어 있나요?', a: `A. 모든 자격증 기출문제 ${BASE_BANK_COUNT}문제 이상 + 지속 업그레이드 반영으로 실제 약 2,000문항(${EXTENDED_BANK_COUNT}제) 수준까지 확장·출제되며, 한국사 및 한국사·원전 기출·2페이지 심층 해설이 함께 제공됩니다.` },
-        { q: 'Q3. 코인은 어떻게 모으고 기프티콘으로 교환하나요?', a: 'A. 기출 정답 10개당 +1코인, 댓글 3개당 +1코인, 틈이나면 미니게임 승리 시 +1코인이 적립되며, 기프티콘 교환소에서 4,500원 이상 브랜드 상품으로 교환할 수 있습니다.' },
+        { q: 'Q3. 코인은 어떻게 모으고 기프티콘으로 교환하나요?', a: 'A. 기출 정답 10개당 +1코인, 댓글 3개당 +1코인, 틈이나면 미니게임 10판 승리 시 +1코인 적립(10판 패배 시 -1코인 차감)되며, 기프티콘 교환소에서 4,500원 이상 브랜드 상품으로 교환할 수 있습니다.' },
         { q: 'Q4. 환불 및 멤버십 해지는 어디서 확인하나요?', a: 'A. 게시판 최하단의 「결제 안내 및 환불규정·이용정책」에서 언제든 상세 기준을 확인하실 수 있습니다.' }
       ];
 
@@ -4999,20 +5012,39 @@
         selectRealGame(rg.mode || 'card');
       }
 
-      function settleRealGame(win, msg, customCoinReward) {
+      function settleRealGame(win, msg) {
         if (rg.isOver) return;
         clearYutTimer();
         rg.isOver = true;
         rg.win = win;
-        rg.bannerText = msg;
+        const cleanMsg = String(msg || '').replace(/\s*\([+-]1코인\)/g, '').trim();
         if (win) {
-          st.coins += (typeof customCoinReward === 'number' ? customCoinReward : 1);
+          st.gameWinCount = (st.gameWinCount || 0) + 1;
+          if (st.gameWinCount >= 10) {
+            st.gameWinCount = 0;
+            st.coins += 1;
+            rg.coinDeltaText = '10승 달성 +1코인 지급!';
+            showToast('🏆 미니게임 10판 승리 달성! +1코인이 지급되었습니다.');
+          } else {
+            rg.coinDeltaText = `승리 누적 ${st.gameWinCount}/10판 (10승 시 +1코인)`;
+          }
+          save('game_win_cnt', st.gameWinCount);
           SoundFX.play('win');
           spawnParticles(180, 140, ['#fde047', '#34d399', '#60a5fa', '#f472b6'], 40);
         } else {
-          st.coins = Math.max(0, st.coins - 1);
+          st.gameLossCount = (st.gameLossCount || 0) + 1;
+          if (st.gameLossCount >= 10) {
+            st.gameLossCount = 0;
+            st.coins = Math.max(0, st.coins - 1);
+            rg.coinDeltaText = '10패 누적 -1코인 차감!';
+            showToast('💥 미니게임 10판 패배 누적으로 -1코인이 차감되었습니다.');
+          } else {
+            rg.coinDeltaText = `패배 누적 ${st.gameLossCount}/10판 (10패 시 -1코인)`;
+          }
+          save('game_loss_cnt', st.gameLossCount);
           SoundFX.play(rg.mode === 'jenga' ? 'jenga_drop' : 'crash');
         }
+        rg.bannerText = `${cleanMsg} (${rg.coinDeltaText})`;
         st.gameCompletedRounds++;
         save('game_done_cnt', st.gameCompletedRounds);
         updateCoins();
@@ -5296,13 +5328,15 @@
         const trialLabel = hasGamePaidAccess()
           ? '무제한'
           : `체험 ${Math.min(st.gameBonusCount, GAME_BONUS_FREE_LIMIT)}/${GAME_BONUS_FREE_LIMIT}문제`;
-        const jengaSelTitle = (rg.mode === 'jenga' && rg.pendingJengaBlockId !== null && rg.pendingJengaBlockId !== undefined)
+        const isJengaBlockSelected = (rg.mode === 'jenga' && rg.pendingJengaBlockId !== null && rg.pendingJengaBlockId !== undefined);
+        const jengaSelTitle = isJengaBlockSelected
           ? `🧱 [기출${rg.pendingJengaBlockId + 1}] 블록 추출 문제 (${trialLabel})`
           : `📘 기출 보너스 미션 (${trialLabel} · ${esc(q.year)})`;
+        const showHeaderNextBtn = !(rg.mode === 'card' || rg.mode === 'jenga' || rg.mode === 'maze');
         d.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
             <span style="font-weight:800;color:#fde047;">${jengaSelTitle}</span>
-            <button type="button" style="background:rgba(255,255,255,0.14);color:#fff;border:none;border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;" onclick="GosiApp.nextRealGameQuiz()">다음 문제 ▶</button>
+            ${showHeaderNextBtn ? `<button type="button" style="background:rgba(255,255,255,0.14);color:#fff;border:none;border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;" onclick="GosiApp.nextRealGameQuiz()">다음 문제 ▶</button>` : ''}
           </div>
           <div style="margin-bottom:6px;line-height:1.45;color:#f8fafc;">${esc(q.q)}</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
@@ -5505,6 +5539,58 @@
         }, durationMs);
       }
 
+      function settleJengaGravity() {
+        const active = rg.blocks
+          .filter(x => !x.pulled)
+          .sort((a, c) => (a.stackY || 0) - (c.stackY || 0));
+        const settled = [];
+        let maxTop = 0;
+
+        for (const u of active) {
+          const origY = (u.targetStackY !== undefined ? u.targetStackY : (u.stackY || 0));
+          const uHalf = (u.bw || 46) / 2;
+          const uLeft = (u.relX || 0) - uHalf;
+          const uRight = (u.relX || 0) + uHalf;
+
+          let supportTop = 0;
+          for (const s of settled) {
+            if (s._origY >= origY - 1) continue;
+            const sHalf = (s.bw || 46) / 2;
+            const sLeft = (s.relX || 0) - sHalf;
+            const sRight = (s.relX || 0) + sHalf;
+            const overlap = Math.min(uRight, sRight) - Math.max(uLeft, sLeft);
+            if (overlap > 2) {
+              supportTop = Math.max(supportTop, s._settledTop + 2);
+            }
+          }
+
+          const newY = Math.max(0, supportTop);
+          u._origY = origY;
+          u._settledTop = newY + (u.bh || 22);
+          maxTop = Math.max(maxTop, u._settledTop);
+
+          if (newY < (u.stackY || 0) - 0.5) {
+            u.targetStackY = newY;
+            u.settleVy = u.settleVy || 20;
+            u.settleThud = false;
+          } else if (u.targetStackY !== undefined && newY < u.targetStackY - 0.5) {
+            u.targetStackY = newY;
+          }
+          settled.push(u);
+        }
+
+        // 층(layer) 인덱스도 내려앉은 높이 기준으로 재정렬
+        const yLevels = [...new Set(settled.map(x => Math.round((x.targetStackY !== undefined ? x.targetStackY : x.stackY) / 4) * 4))].sort((a, c) => a - c);
+        settled.forEach(x => {
+          const yKey = Math.round((x.targetStackY !== undefined ? x.targetStackY : x.stackY) / 4) * 4;
+          x.layer = Math.max(0, yLevels.indexOf(yKey));
+          delete x._origY;
+          delete x._settledTop;
+        });
+
+        rg.jengaTowerHeight = Math.max(120, maxTop + 14);
+      }
+
       function extractSelectedJengaBlock(blockId) {
         const b = rg.blocks.find(x => x.id === blockId && !x.pulled);
         if (!b) return null;
@@ -5513,16 +5599,19 @@
         const activeLayersDesc = [...new Set(rg.blocks.filter(x => !x.pulled).map(x => x.layer))].sort((a, c) => c - a);
         const rankFromTop = activeLayersDesc.indexOf(b.layer);
         const countBeforePull = rg.blocks.filter(x => x.layer === b.layer && !x.pulled).length;
+        const isBelowSingleBlockRow = activeLayersDesc.some(layerIdx =>
+          layerIdx > b.layer && rg.blocks.filter(x => x.layer === layerIdx && !x.pulled).length === 1
+        );
 
         b.pulled = true;
         SoundFX.play('jenga_pull');
         rg.extractedCount++;
 
         const isTopTwoLayer = (rankFromTop === 0 || rankFromTop === 1);
-        const shouldCollapse = !isTopTwoLayer && countBeforePull <= 2;
+        const shouldCollapse = !isTopTwoLayer && !isBelowSingleBlockRow && countBeforePull <= 2;
 
-        if (isTopTwoLayer) {
-          // 맨윗줄·두번째줄은 절대 무너지지 않음
+        if (isTopTwoLayer || isBelowSingleBlockRow) {
+          // 맨윗줄·두번째줄 또는 블록 1개만 있는 줄 하단에서 뺄 때는 무너지지 않음
           rg.stability = Math.max(25, rg.stability - 4);
           rg.wobbleVel += (Math.random() - 0.5) * 0.6;
         } else if (shouldCollapse) {
@@ -5536,6 +5625,8 @@
           rg.stability = Math.max(20, rg.stability - 8);
           rg.wobbleVel += (b.slot === 0 ? -1.1 : (b.slot === 2 ? 1.1 : (Math.random() - 0.5) * 1.2));
         }
+
+        if (!shouldCollapse) settleJengaGravity();
 
         if (!shouldCollapse && rg.extractedCount >= (rg.jengaGoal || 5)) {
           settleRealGame(true, `기출 젠가(${rg.jengaShapeLabel || ''}) ${rg.extractedCount}개 블록을 완벽하게 추출했습니다! (+1코인)`);
@@ -6218,7 +6309,7 @@
             ctx.fillStyle = rg.win ? '#fbbf24' : '#f87171';
             ctx.font = '900 24px sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(rg.win ? '🏆 STAGE CLEAR! (+1코인)' : '💥 GAME OVER (-1코인)', cssW / 2, cssH / 2 - 20);
+            ctx.fillText(rg.win ? `🏆 STAGE CLEAR! (${rg.coinDeltaText || ''})` : `💥 GAME OVER (${rg.coinDeltaText || ''})`, cssW / 2, cssH / 2 - 20);
 
             ctx.fillStyle = '#ffffff';
             ctx.font = '700 13px sans-serif';
@@ -6805,6 +6896,21 @@
           const pullShiftX = b.pulled ? b.pullAnim * 95 : 0;
           const pullShiftY = b.pulled ? b.pullAnim * -30 : 0;
 
+          if (!rg.collapsed && !b.pulled && b.targetStackY !== undefined && b.stackY > b.targetStackY) {
+            b.settleVy = (b.settleVy || 20) + 560 * dt;
+            b.stackY = Math.max(b.targetStackY, b.stackY - b.settleVy * dt);
+            if (b.stackY <= b.targetStackY) {
+              b.stackY = b.targetStackY;
+              b.settleVy = 0;
+              delete b.targetStackY;
+              if (!b.settleThud) {
+                b.settleThud = true;
+                SoundFX.play('wood');
+                rg.wobbleVel += (Math.random() - 0.5) * 0.5;
+              }
+            }
+          }
+
           let dropShiftY = 0;
           if (b.dropDuration > 0 && b.dropProg < 1) {
             b.dropProg = Math.min(1, b.dropProg + dt / b.dropDuration);
@@ -7017,6 +7123,97 @@
         } catch (e) {}
       }
 
+      const JOB_TRACK_OPTIONS = [
+        '공단·공사 취업(NCS)',
+        '일반기업·사무 취업',
+        '공무원 임용',
+        '전문자격 창업·취업',
+        '한국사·사료 심화연구'
+      ];
+
+      function populateCertSelectByJob(sel, jobVal, preferredCert) {
+        if (!sel) return;
+        const allowedByJob = {
+          '공단·공사 취업(NCS)': {
+            catIds: ['ncs_job'],
+            extraCerts: ['정보처리기사', '전기기사', '일반기계기사', '컴퓨터활용능력 1급(필기)', '한국사능력검정시험']
+          },
+          '일반기업·사무 취업': {
+            catIds: ['gisa', 'saneop', 'gineung'],
+            extraCerts: ['전산세무 1급', '전산회계 1급', '금융자산관리 과정', '직업상담사 2급']
+          },
+          '공무원 임용': {
+            catIds: [],
+            extraCerts: [
+              '9급 일반행정직', '소방공무원', '경찰공무원', '해양경찰', '9급 교육행정직',
+              '9급 세무직', '9급 사회복지직', '계리직 공무원', '군무원 시험', '고용노동직 공무원',
+              '한국사능력검정시험'
+            ]
+          },
+          '전문자격 창업·취업': {
+            catIds: ['special'],
+            extraCerts: []
+          },
+          '한국사·사료 심화연구': {
+            catIds: [],
+            extraCerts: [
+              '한국사 심화기출', '한국사 원전·고전해독', '한국사능력검정시험',
+              '국어 영역·한국사·원전 기출', '한국사', '생활과 윤리·윤리와 사상',
+              '사회·문화·정치와 법', '고등 내신 통합 대비', '모의고사 실전 훈련'
+            ]
+          }
+        };
+        const rule = allowedByJob[jobVal];
+        const prevVal = preferredCert !== undefined ? preferredCert : sel.value;
+        sel.innerHTML = '';
+        const added = new Set();
+        CATS.forEach(c => {
+          c.certs.forEach(name => {
+            const match = !rule || rule.catIds.includes(c.id) || rule.extraCerts.includes(name);
+            if (match && !added.has(name)) {
+              added.add(name);
+              const opt = document.createElement('option');
+              opt.value = name;
+              opt.textContent = `[${c.name}] ${name}`;
+              sel.appendChild(opt);
+            }
+          });
+        });
+        if (prevVal && added.has(prevVal)) sel.value = prevVal;
+      }
+
+      function filterSettingsCerts(preferredCert) {
+        const jobVal = $('ca-settings-job')?.value || JOB_TRACK_OPTIONS[0];
+        const sel = $('ca-settings-cert');
+        populateCertSelectByJob(sel, jobVal, preferredCert);
+      }
+
+      function saveSettingsTrack() {
+        const newJob = $('ca-settings-job')?.value || JOB_TRACK_OPTIONS[0];
+        const newCert = $('ca-settings-cert')?.value || '';
+        if (!newCert) {
+          showToast('변경할 자격증을 선택해 주세요.');
+          return;
+        }
+        const cur = load('member_info', null) || {
+          id: st.isAdmin ? 'admin' : '',
+          pw: '',
+          nick: st.user || '수험생',
+          job: newJob,
+          cert: newCert,
+          goal: '',
+          isSignedUp: true,
+          joinedAt: new Date().toISOString()
+        };
+        cur.job = newJob;
+        cur.cert = newCert;
+        save('member_info', cur);
+        const trackPill = $('ca-myroom-user-track');
+        if (trackPill) trackPill.textContent = `${newJob} · ${newCert}`;
+        renderSettings();
+        showToast(`직종·자격증이 [${newJob} · ${newCert}](으)로 변경되었습니다.`);
+      }
+
       function filterSignupCerts() {
         const jobVal = $('ca-job-select')?.value || '공단·공사 취업(NCS)';
         const sel = $('ca-cert-select');
@@ -7080,7 +7277,7 @@
       }
 
       return {
-        showScreen, openStandaloneSignup, backFromSignup, login, adminLogin, socialLogin, logout, openSettings, cancelSubscription, finishSignup, filterSignupCerts, onRegIdInput, onRegPwInput, checkRegIdDuplicate,
+        showScreen, openStandaloneSignup, backFromSignup, login, adminLogin, socialLogin, logout, openSettings, cancelSubscription, filterSettingsCerts, saveSettingsTrack, finishSignup, filterSignupCerts, onRegIdInput, onRegPwInput, checkRegIdDuplicate,
         toggleAllTerms, syncAllTermsCheck, showPolicyModal, closeModal,
         goCategories, openCat, backList, openCert, openWrongReview, switchMode, pickOpt, checkBlank, nextQ, switchExpPage, buyPlan,
         openRanking, sendChat, openComm, setCommView,
