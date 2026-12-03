@@ -1,1 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="내손안의 고시원" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="내손안의 고시원" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#0b132b" />
+  <link rel="manifest" href="./manifest.json?v=10" />
+  <title>내손안의 고시원</title>
+  <style>
+    :root {
+      --ca-navy-950: #060b19;
+      --ca-navy-900: #0b132b;
+      --ca-navy-800: #152244;
+      --ca-navy-700: #1e3264;
+      --ca-accent: #3b82f6;
+      --ca-accent-hover: #2563eb;
+      --ca-gold: #fbbf24;
+      --ca-green: #10b981;
+      --ca-red: #ef4444;
+      --ca-bg: #f1f5f9;
+      --ca-card: #ffffff;
+      --ca-text: #0f172a;
+      --ca-muted: #64748b;
+      --ca-border: #e2e8f0;
+      --ca-radius: 16px;
+      --ca-safe-top: env(safe-area-inset-top, 0px);
+      --ca-safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      background-color: var(--ca-navy-900); color: var(--ca-text); overflow-x: hidden;
+    }
+    .ca-screen { display: none; min-height: 100dvh; width: 100%; flex-direction: column; animation: caFadeIn 0.22s ease-out; }
+    .ca-screen.active { display: flex; }
+    @keyframes caFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .ca-mascot-img {
+      display: block; object-fit: contain;
+      image-rendering: -webkit-optimize-contrast;
+      background: radial-gradient(circle at 30% 22%, #ffffff 0%, #f8fafc 65%, #e2e8f0 100%);
+      border-radius: 16px; flex-shrink: 0; user-select: none; -webkit-user-drag: none;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16), 0 2px 5px rgba(15, 23, 42, 0.1), inset 0 1px 2px rgba(255, 255, 255, 0.95);
+      transform: translateZ(0);
+    }
+
+    #ca-screen-login {
+      background: linear-gradient(160deg, var(--ca-navy-950) 0%, var(--ca-navy-900) 55%, var(--ca-navy-800) 100%);
+      color: #ffffff; justify-content: center; align-items: center;
+      padding: calc(24px + var(--ca-safe-top)) 20px calc(24px + var(--ca-safe-bottom));
+    }
+    .ca-login-box {
+      width: 100%; max-width: 400px; background: rgba(21, 34, 68, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 24px;
+      padding: 28px 24px; backdrop-filter: blur(12px); box-shadow: 
 
